@@ -73,7 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: awx/im-main
     steps:
-    - uses: informaticsmatters/trigger-awx-action@v1
+    - uses: informaticsmatters/trigger-awx-action@v4
       with:
         template: FragnetDepict -staging-
         template-host: ${{ secrets.AWX_HOST }}
@@ -89,7 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: awx/dls-dev
     steps:
-    - uses: informaticsmatters/trigger-awx-action@v2
+    - uses: informaticsmatters/trigger-awx-action@v4
       with:
         template: FragnetSearch API -staging-
         template-host: ${{ secrets.AWX_HOST }}
