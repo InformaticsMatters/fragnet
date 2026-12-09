@@ -143,15 +143,6 @@ task buildDockerFile(type: Dockerfile) {
     from rdkitTomcatImage
     label(['maintainer': 'Tim Dudgeon "tdudgeon@informaticsmatters.com"'])
 
-    // Workaround: the rdkit-tomcat-debian image does not include libexpat1,
-    // which libGraphMolWrap.so needs. Remove once the base image is fixed.
-    user('root')
-    runCommand('apt-get update &&\
- apt-get install -y --no-install-recommends libexpat1 &&\
- apt-get clean -y &&\
- rm -rf /var/lib/apt/lists/*')
-    user('501')
-
     copyFile('fragnet-search', '/usr/local/tomcat/webapps/fragnet-search')
 
     instruction('CMD ["/usr/local/tomcat/bin/catalina.sh", "run"]')
