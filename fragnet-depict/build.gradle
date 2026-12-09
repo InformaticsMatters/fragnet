@@ -22,14 +22,24 @@ import com.bmuschko.gradle.docker.tasks.image.Dockerfile
 plugins {
     id 'war'
     id 'groovy'
-    id 'com.bmuschko.docker-remote-api' version '7.4.0'
+    id 'com.bmuschko.docker-remote-api' version '9.4.0'
 }
 
 description = 'Fragment network depiction'
 
+// The runtime image (tomcat:10.1-jre21) uses Java 21
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    // override the root project's setting
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
 dependencies {
     
-    providedCompile 'javax.servlet:javax.servlet-api:3.0.1'
+    providedCompile 'jakarta.servlet:jakarta.servlet-api:6.0.0'
 
     def cdkVersion = '2.9'
 
@@ -48,18 +58,31 @@ dependencies {
 
 }
 
+task unpackWar(type: Sync) {
+    dependsOn war
+    from zipTree(war.archiveFile)
+    into "$buildDir/docker/fragnet-depict"
+}
+
 task buildDockerFile(type: Dockerfile) {
 
-    dependsOn = [
-            war
-    ]
+    dependsOn unpackWar
 
-    destFile = project.file('build/Dockerfile')
-    from "informaticsmatters/tomcat:8.5-jre11"
+    destFile = project.file('build/docker/Dockerfile')
+    from 'tomcat:10.1-jre21'
     label(['maintainer': 'Tim Dudgeon "tdudgeon@informaticsmatters.com"'])
 
-    // no need to unpack the zip
-    addFile('./libs/fragnet-depict*.war', "/usr/local/tomcat/webapps/fragnet-depict.war")
+    // Run as a non-root user (uid 501), as the previous image did.
+    // Tomcat needs to be able to write to its logs, temp and work directories.
+    runCommand('useradd -u 501 -U -G 0 -m tomcat &&\
+ mkdir -p $CATALINA_HOME/conf/Catalina/localhost &&\
+ chown -R 501:0 $CATALINA_HOME/logs $CATALINA_HOME/temp $CATALINA_HOME/work $CATALINA_HOME/conf/Catalina &&\
+ chmod -R g+rwX $CATALINA_HOME/logs $CATALINA_HOME/temp $CATALINA_HOME/work $CATALINA_HOME/conf/Catalina')
+
+    copyFile('fragnet-depict', '/usr/local/tomcat/webapps/fragnet-depict')
+
+    user('501')
+    instruction('CMD ["catalina.sh", "run"]')
 }
 
 /** Build a Docker image
