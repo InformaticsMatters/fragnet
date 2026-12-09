@@ -14,16 +14,6 @@
  * limitations under the License.
  */
 
-buildscript {
-    repositories {
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath 'com.bmuschko:gradle-tomcat-plugin:2.5'
-    }
-}
-
 description = 'Fragment Network tools and services'
 
 allprojects {
@@ -39,12 +29,9 @@ allprojects {
 
     sourceCompatibility = 1.8
 
-    project.ext.set('camelVersion', '2.24.2')
-    // look at the jackson2-version property here (with correct tag) to get the right Jackson version
-    // https://github.com/apache/camel/blob/master/parent/pom.xml
-    project.ext.set('jacksonVersion', '2.10.0')
+    project.ext.set('camelVersion', '4.22.3')
+    project.ext.set('nimbusJoseJwtVersion', '10.11')
     project.ext.set('groovyVersion', '3.0.23')
-    project.ext.set('weldVersion', '3.0.5.Final')
 
     // Define the tag label for docker images.
     // If FRAGNET_IMAGE_TAG is set then it is used,
@@ -70,7 +57,7 @@ allprojects {
 
     // In this section you declare the dependencies for your production and test code
     dependencies {
-        implementation 'org.slf4j:slf4j-jdk14:1.7.25'
+        implementation 'org.slf4j:slf4j-jdk14:2.0.18'
 
         implementation platform("org.codehaus.groovy:groovy-bom:$groovyVersion")
         implementation "org.codehaus.groovy:groovy"
@@ -96,7 +83,7 @@ String getDockerHost() {
 }
 
 wrapper {
-    gradleVersion = '7.6.4'
+    gradleVersion = '8.14.8'
 }
 
 task buildDockerImages {

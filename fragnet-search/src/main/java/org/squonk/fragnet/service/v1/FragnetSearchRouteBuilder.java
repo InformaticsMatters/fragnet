@@ -26,7 +26,6 @@ import org.squonk.fragnet.search.queries.v1.Query;
 import org.squonk.fragnet.service.AbstractFragnetSearchRouteBuilder;
 import org.squonk.fragnet.service.GraphDB;
 
-import javax.inject.Inject;
 import java.util.Date;
 import java.util.List;
 import java.util.logging.Level;
@@ -39,15 +38,15 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
 
     private static final Logger LOG = Logger.getLogger(FragnetSearchRouteBuilder.class.getName());
 
-    @Inject
-    private GraphDB graphdb;
+    private final GraphDB graphdb;
 
-    public FragnetSearchRouteBuilder() {
-        this(true);
+    public FragnetSearchRouteBuilder(GraphDB graphdb) {
+        this(graphdb, true);
     }
 
-    public FragnetSearchRouteBuilder(boolean writeQueryLog) {
+    public FragnetSearchRouteBuilder(GraphDB graphdb, boolean writeQueryLog) {
         super(writeQueryLog ? "fragnet-queries-v1.log" : null);
+        this.graphdb = graphdb;
     }
 
     @Override
@@ -60,9 +59,7 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
         rest("/v1/ping").description("Simple ping service to check things are running")
                 .get()
                 .produces("text/plain")
-                .route()
-                .transform(constant("OK\n"))
-                .endRest();
+                .to("direct:v1-get-v1-ping");
 
 
         // example:
@@ -78,11 +75,16 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("limit").type(RestParamType.query).description("Limit parameter for the number of paths to return from the graph query").endParam()
                 .bindingMode(RestBindingMode.json)
                 .produces("application/json")
-                .route()
+                .to("direct:v1-get-v1-search-neighbourhood");
+
+        // Routes that implement the REST endpoints defined above
+        from("direct:v1-get-v1-ping")
+                .transform(constant("OK\n"));
+
+        from("direct:v1-get-v1-search-neighbourhood")
                 .process((Exchange exch) -> {
                     executeNeighbourhoodQuery(exch);
-                })
-                .endRest();
+                });
     }
 
     void executeNeighbourhoodQuery(Exchange exch) {

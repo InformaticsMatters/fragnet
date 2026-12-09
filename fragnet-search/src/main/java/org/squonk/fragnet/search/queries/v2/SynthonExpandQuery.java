@@ -27,7 +27,7 @@ import org.squonk.fragnet.search.model.v2.FragmentGraph;
 import org.squonk.fragnet.search.model.v2.MoleculeNode;
 import org.squonk.fragnet.search.queries.AbstractQuery;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

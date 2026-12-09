@@ -3,11 +3,12 @@ package org.squonk.fragnet.service;
 import org.apache.camel.Exchange;
 import org.apache.camel.Message;
 import org.apache.camel.builder.RouteBuilder;
+import org.apache.camel.http.common.HttpMessage;
 import org.squonk.fragnet.Utils;
 import org.squonk.fragnet.account.AccountData;
 import org.squonk.fragnet.chem.Calculator;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.security.Principal;
 import java.util.*;
@@ -77,13 +78,27 @@ public abstract class AbstractFragnetSearchRouteBuilder extends RouteBuilder {
     }
 
     protected String getUsername(Exchange exch) {
-        HttpServletRequest request = exch.getIn().getBody(HttpServletRequest.class);
-        Principal principal = request.getUserPrincipal();
+        HttpServletRequest request = getHttpServletRequest(exch);
+        Principal principal = request == null ? null : request.getUserPrincipal();
         if (principal != null) {
             return principal.getName();
         } else {
             return "unauthenticated";
         }
+    }
+
+    /** Get the servlet request that this exchange originated from, or null if there is none
+     * (e.g. when the route is invoked directly in a test).
+     */
+    protected HttpServletRequest getHttpServletRequest(Exchange exch) {
+        HttpMessage httpMessage = exch.getMessage(HttpMessage.class);
+        if (httpMessage == null && exch.getIn() instanceof HttpMessage) {
+            httpMessage = (HttpMessage) exch.getIn();
+        }
+        if (httpMessage != null) {
+            return httpMessage.getRequest();
+        }
+        return exch.getIn().getHeader(Exchange.HTTP_SERVLET_REQUEST, HttpServletRequest.class);
     }
 
     protected List<Calculator.Calculation> parseCalculations(String calcs) {
