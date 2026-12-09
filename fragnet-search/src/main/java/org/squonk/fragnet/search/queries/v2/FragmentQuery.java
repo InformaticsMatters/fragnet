@@ -23,7 +23,7 @@ import org.neo4j.driver.types.Relationship;
 import org.squonk.fragnet.chem.MolStandardize;
 import org.squonk.fragnet.search.queries.AbstractQuery;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;

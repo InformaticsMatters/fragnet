@@ -20,7 +20,7 @@ import org.RDKit.RDKFuncs;
 import org.RDKit.RWMol;
 import org.RDKit.SparseIntVectu32;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 
 public class Calculator {
 

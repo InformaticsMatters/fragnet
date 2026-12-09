@@ -24,7 +24,7 @@ import org.squonk.fragnet.search.model.v2.ExpansionResults;
 import org.squonk.fragnet.search.queries.AbstractQuery;
 import org.squonk.fragnet.search.queries.QueryAndParams;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;

@@ -18,7 +18,6 @@ package org.squonk.fragnet.service;
 import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 
-import javax.inject.Inject;
 import java.util.logging.Logger;
 
 /**
@@ -26,8 +25,11 @@ import java.util.logging.Logger;
  */
 public class FragnetSearchRouteBuilderCommon extends RouteBuilder {
 
-    @Inject
-    private GraphDB graphdb;
+    private final GraphDB graphdb;
+
+    public FragnetSearchRouteBuilderCommon(GraphDB graphdb) {
+        this.graphdb = graphdb;
+    }
 
     private static final Logger LOG = Logger.getLogger(FragnetSearchRouteBuilderCommon.class.getName());
 
@@ -56,17 +58,19 @@ public class FragnetSearchRouteBuilderCommon extends RouteBuilder {
         */
         rest().get("/ping").description("Simple ping service to check things are running")
                 .produces("text/plain")
-                .route()
-                .process((Exchange exch) -> {
-                    doHealthCheck(exch);
-                })
-                .endRest()
+                .to("direct:common-get-ping")
                 .get("/versions").description("List API versions that are available")
                 .produces("application/json")
-                .route()
-                .transform(constant("[\"/fragnet-search/rest/v1\",\"/fragnet-search/rest/v2\"]"))
-                .endRest();
+                .to("direct:common-get-versions");
 
+        // Routes that implement the REST endpoints defined above
+        from("direct:common-get-ping")
+                .process((Exchange exch) -> {
+                    doHealthCheck(exch);
+                });
+
+        from("direct:common-get-versions")
+                .transform(constant("[\"/fragnet-search/rest/v1\",\"/fragnet-search/rest/v2\"]"));
     }
 
 

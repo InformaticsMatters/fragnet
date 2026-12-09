@@ -4,7 +4,6 @@ import org.neo4j.driver.*;
 import org.squonk.fragnet.Utils;
 import org.squonk.fragnet.service.v1.FragnetSearchRouteBuilder;
 
-import javax.inject.Singleton;
 import java.io.IOException;
 import java.util.Date;
 import java.util.concurrent.CompletableFuture;
@@ -17,7 +16,6 @@ import java.util.logging.Logger;
 /**
  * Defines the Neo4j database, and handles getting a Session from it.
  */
-@Singleton
 public class GraphDB implements AutoCloseable {
 
     private static final Logger LOG = Logger.getLogger(FragnetSearchRouteBuilder.class.getName());

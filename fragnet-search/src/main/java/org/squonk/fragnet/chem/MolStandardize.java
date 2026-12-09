@@ -20,7 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.squonk.fragnet.Constants;
 import org.squonk.fragnet.search.model.v2.ConvertedSmilesMols;
 
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;

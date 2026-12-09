@@ -46,8 +46,42 @@ every _official_ tag (i.e. of the form `N.N[.N]`).
 Run the buildDockerImages target  to build the container images `./gradlew buildDockerImages`.
 This builds two Docker images running Tomcat and deploys the war files
 for fragnet-search and fragnet-depict. These container images are `squonk/fragnet-search` and `squonk/fragnet-depict`.
-The `squonk/fragnet-search` image contains the Keycloak jars, but authentication needs to be enabled by modifying the
-web app.
+
+fragnet-search is built with Java 21 (Camel 4, Tomcat 10.1). Gradle downloads a suitable JDK
+automatically if one is not installed (see the toolchain in `fragnet-search/build.gradle`).
+
+### Authentication (fragnet-search)
+fragnet-search validates Keycloak bearer tokens itself, using a servlet filter
+(`org.squonk.fragnet.security.KeycloakBearerFilter`). The Keycloak Tomcat adapter
+is no longer used. Authentication is **disabled** unless a Keycloak configuration is provided,
+which is what happens when you run the image as is (e.g. with docker-compose).
+
+To enable it provide a `keycloak.json` file (the same format as was used by the Keycloak adapter)
+at `/usr/local/tomcat/webapps/fragnet-search/WEB-INF/keycloak.json` (e.g. by mounting it),
+or set the `FRAGNET_KEYCLOAK_CONFIG` environment variable to the path of the file:
+
+```json
+{
+  "realm": "squonk",
+  "bearer-only": true,
+  "auth-server-url": "https://squonk.it/auth",
+  "realm-public-key": "MIIBIjANBgkqh...",
+  "ssl-required": "external",
+  "resource": "fragnet-search-api",
+  "confidential-port": 0
+}
+```
+
+If `realm-public-key` is omitted the realm's signing keys are fetched from Keycloak
+(`<auth-server-url>/realms/<realm>/protocol/openid-connect/certs`).
+Requests then need a valid token (`Authorization: Bearer <token>`) with the `fragnet-search`
+realm role. The exceptions are `/rest/ping`, `/rest/metrics` and `OPTIONS` requests.
+The user name reported by the service is the token's `sub` claim, unless `principal-attribute`
+is set (e.g. to `preferred_username`).
+
+You no longer need to provide (or mount) a `web.xml` or a `META-INF/context.xml` to enable
+authentication. Doing so with the old Keycloak adapter configuration will prevent the
+application from starting.
 
 Test the container using the [docker-compose.yml](docker-compose.yml)
 file:

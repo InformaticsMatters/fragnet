@@ -15,6 +15,11 @@
  */
 
 
+plugins {
+    // allows Gradle to download the JDK required by a project's toolchain
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.10.0'
+}
+
 include 'fragnet-search',
         'cdk-depict',
         'fragnet-depict'

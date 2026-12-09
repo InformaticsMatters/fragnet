@@ -33,7 +33,6 @@ import org.squonk.fragnet.search.queries.v2.*;
 import org.squonk.fragnet.service.AbstractFragnetSearchRouteBuilder;
 import org.squonk.fragnet.service.GraphDB;
 
-import javax.inject.Inject;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.Writer;
@@ -48,8 +47,7 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
 
     private static final Logger LOG = Logger.getLogger(FragnetSearchRouteBuilder.class.getName());
 
-    @Inject
-    private GraphDB graphdb;
+    private final GraphDB graphdb;
 
     private List<Map<String, String>> suppliers;
     private Map<String, String> supplierMappings;
@@ -170,12 +168,13 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
             .register();
 
 
-    public FragnetSearchRouteBuilder() {
-        this(true);
+    public FragnetSearchRouteBuilder(GraphDB graphdb) {
+        this(graphdb, true);
     }
 
-    public FragnetSearchRouteBuilder(boolean writeQueryLog) {
+    public FragnetSearchRouteBuilder(GraphDB graphdb, boolean writeQueryLog) {
         super(writeQueryLog ? "fragnet-queries-v2.log" : null);
+        this.graphdb = graphdb;
     }
 
     @Override
@@ -188,75 +187,43 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
         rest("/v2/ping").description("Simple ping service to check things are running")
                 .get()
                 .produces("text/plain")
-                .route()
-                .transform(constant("OK\n"))
-                .endRest();
+                .to("direct:v2-get-v2-ping");
 
         rest("/metrics").description("Prometheus metrics")
                 .get()
                 .produces("text/plain")
-                .route()
-                .process((Exchange exch) -> {
-                    Message message = exch.getIn();
-                    Writer writer = new StringWriter();
-                    metrics(writer);
-                    String s = writer.toString();
-                    message.setBody(s);
-                })
-                .endRest();
+                .to("direct:v2-get-metrics");
 
 
         rest("/v2/search/").description("Fragnet search")
                 .bindingMode(RestBindingMode.json)
                 .get("userinfo").description("User info")
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    getUserInfo(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-userinfo")
                 // Is this molecule part of the fragment network
                 // example:
                 // curl "$FRAGNET_SERVER/fragnet-search/rest/v2/search/molecule/OC(Cn1ccnn1)C1CC1"
                 .get("molecule/{smiles}").description("Molecule search")
                 .param().name("smiles").type(RestParamType.path).description("SMILES query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeMoleculeQuery(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-molecule")
                 .post("molecule").description("Molecule search")
                 .bindingMode(RestBindingMode.off)
                 .param().name("molfile").type(RestParamType.body).description("Molfile query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeMoleculeQuery(exch);
-                })
-                .marshal().json(JsonLibrary.Jackson)
-                .endRest()
+                .to("direct:v2-post-v2-search-molecule")
                 // Fetch the child fragments of a molecule
                 // example:
                 // curl "$FRAGNET_SERVER/fragnet-search/rest/v2/search/fragments/OC(Cn1ccnn1)C1CC1"
                 .get("fragments/{smiles}").description("Find fragments of a molecule")
                 .param().name("smiles").type(RestParamType.path).description("SMILES query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeFragmentQuery(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-fragments")
                 .post("fragments").description("Find fragments of a molecule")
                 .bindingMode(RestBindingMode.off)
                 .param().name("molfile").type(RestParamType.body).description("Molfile query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeFragmentQuery(exch);
-                })
-                .marshal().json(JsonLibrary.Jackson)
-                .endRest()
+                .to("direct:v2-post-v2-search-fragments")
                 // Fetch the expansions of a molecule that involve a specific synthon
                 // example:
                 // curl "$FRAGNET_SERVER/fragnet-search/rest/v2/search/synthon-expand/OC(Cn1ccnn1)C1CC1"
@@ -270,11 +237,7 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("racMax").type(RestParamType.query).description("Ring atom count increase").endParam()
                 .param().name("limit").type(RestParamType.query).description("Max number of results to be returned").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeSynthonExpand(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-synthon-expand")
                 // example:
                 // curl "$FRAGNET_SERVER/fragnet-search/rest/v2/search/neighbourhood/c1ccc%28Nc2nc3ccccc3o2%29cc1?hac=3&rac=1&hops=2&calcs=LOGP,SIM_RDKIT_TANIMOTO"
                 .get("neighbourhood/{smiles}").description("Neighbourhood search")
@@ -286,33 +249,17 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("suppliers").type(RestParamType.query).description("Suppliers to include").endParam()
                 .param().name("pathLimit").type(RestParamType.query).description("Limit for the number of paths to return from the graph query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeNeighbourhoodQuery(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-neighbourhood")
                 .get("suppliers").description("List the available suppliers")
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeSuppliersQuery(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-suppliers")
                 .get("availability/{smiles}").description("Get molecule availability")
                 .param().name("smiles").type(RestParamType.path).description("SMILES query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeAvailabilityQuery(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-availability")
                 .get("calcs").description("List the available calculations")
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    findCalculations(exch);
-                })
-                .endRest()
+                .to("direct:v2-get-v2-search-calcs")
                 // example:
                 // curl "$FRAGNET_SERVER/fragnet-search/rest/v2/search/expand/c1ccc%28Nc2nc3ccccc3o2%29cc1?hac=3&rac=1&hops=1"
                 .get("expand/{smiles}").description("Expansion search")
@@ -326,12 +273,7 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("suppliers").type(RestParamType.query).description("Suppliers to include").endParam()
                 .param().name("pathLimit").type(RestParamType.query).description("Limit for the number of paths to return from the graph query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    executeExpansionQuery(exch, Constants.MIME_TYPE_SMILES);
-                })
-                .marshal().json(JsonLibrary.Jackson)
-                .endRest()
+                .to("direct:v2-get-v2-search-expand")
                 .post("expand").description("Expansion search")
                 .bindingMode(RestBindingMode.off)
                 .param().name("hacMin").type(RestParamType.query).description("Heavy atom count reduction ").endParam()
@@ -342,13 +284,7 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("suppliers").type(RestParamType.query).description("Suppliers to include").endParam()
                 .param().name("pathLimit").type(RestParamType.query).description("Limit for the number of paths to return from the graph query").endParam()
                 .produces("application/json")
-                .route()
-                .process((Exchange exch) -> {
-                    String contentType = exch.getIn().getHeader(Exchange.CONTENT_TYPE, String.class);
-                    executeExpansionQuery(exch, contentType);
-                })
-                .marshal().json(JsonLibrary.Jackson)
-                .endRest()
+                .to("direct:v2-post-v2-search-expand")
                 .post("expand-multi").description("Expansion search (multiple inputs)")
                 .bindingMode(RestBindingMode.off)
                 .param().name("smiles").type(RestParamType.body).description("SMILES queries").endParam()
@@ -360,13 +296,92 @@ public class FragnetSearchRouteBuilder extends AbstractFragnetSearchRouteBuilder
                 .param().name("suppliers").type(RestParamType.query).description("Suppliers to include").endParam()
                 .param().name("id_prop").type(RestParamType.query).description("Name of the property for the ID (use _Name for the mol name)").endParam()
                 .produces("application/json")
-                .route()
+                .to("direct:v2-post-v2-search-expand-multi")
+        ;
+
+        // Routes that implement the REST endpoints defined above
+        from("direct:v2-get-v2-ping")
+                .transform(constant("OK\n"));
+
+        from("direct:v2-get-metrics")
+                .process((Exchange exch) -> {
+                    Message message = exch.getIn();
+                    Writer writer = new StringWriter();
+                    metrics(writer);
+                    String s = writer.toString();
+                    message.setBody(s);
+                });
+
+        from("direct:v2-get-v2-search-userinfo")
+                .process((Exchange exch) -> {
+                    getUserInfo(exch);
+                });
+
+        from("direct:v2-get-v2-search-molecule")
+                .process((Exchange exch) -> {
+                    executeMoleculeQuery(exch);
+                });
+
+        from("direct:v2-post-v2-search-molecule")
+                .process((Exchange exch) -> {
+                    executeMoleculeQuery(exch);
+                })
+                .marshal().json(JsonLibrary.Jackson);
+
+        from("direct:v2-get-v2-search-fragments")
+                .process((Exchange exch) -> {
+                    executeFragmentQuery(exch);
+                });
+
+        from("direct:v2-post-v2-search-fragments")
+                .process((Exchange exch) -> {
+                    executeFragmentQuery(exch);
+                })
+                .marshal().json(JsonLibrary.Jackson);
+
+        from("direct:v2-get-v2-search-synthon-expand")
+                .process((Exchange exch) -> {
+                    executeSynthonExpand(exch);
+                });
+
+        from("direct:v2-get-v2-search-neighbourhood")
+                .process((Exchange exch) -> {
+                    executeNeighbourhoodQuery(exch);
+                });
+
+        from("direct:v2-get-v2-search-suppliers")
+                .process((Exchange exch) -> {
+                    executeSuppliersQuery(exch);
+                });
+
+        from("direct:v2-get-v2-search-availability")
+                .process((Exchange exch) -> {
+                    executeAvailabilityQuery(exch);
+                });
+
+        from("direct:v2-get-v2-search-calcs")
+                .process((Exchange exch) -> {
+                    findCalculations(exch);
+                });
+
+        from("direct:v2-get-v2-search-expand")
+                .process((Exchange exch) -> {
+                    executeExpansionQuery(exch, Constants.MIME_TYPE_SMILES);
+                })
+                .marshal().json(JsonLibrary.Jackson);
+
+        from("direct:v2-post-v2-search-expand")
+                .process((Exchange exch) -> {
+                    String contentType = exch.getIn().getHeader(Exchange.CONTENT_TYPE, String.class);
+                    executeExpansionQuery(exch, contentType);
+                })
+                .marshal().json(JsonLibrary.Jackson);
+
+        from("direct:v2-post-v2-search-expand-multi")
                 .process((Exchange exch) -> {
                     executeExpansionMultiQuery(exch);
                 })
-                .marshal().json(JsonLibrary.Jackson)
-                .endRest()
-        ;
+                .marshal().json(JsonLibrary.Jackson);
     }
 
     void getUserInfo(Exchange exch) {
