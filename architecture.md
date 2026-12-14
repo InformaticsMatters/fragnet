@@ -83,7 +83,8 @@ the `HttpServletRequest` from the Camel `HttpMessage` and falls back to the
 
 | Variable | Purpose |
 |---|---|
-| `NEO4J_SERVER` | Neo4j host |
+| `NEO4J_SCHEME` | Neo4j URI scheme (default `bolt`). Use `bolt+s` for TLS with a verified certificate, or `bolt+ssc` for TLS that trusts any certificate. `neo4j`, `neo4j+s` and `neo4j+ssc` are also accepted |
+| `NEO4J_SERVER` | Neo4j host. With `bolt+s` this must be a name on the server's certificate |
 | `NEO4J_PORT` | Neo4j Bolt port (default 7687) |
 | `NEO4J_USER` | Neo4j user |
 | `NEO4J_PASSWORD` | Neo4j password |
