@@ -6,6 +6,8 @@ import org.squonk.fragnet.service.v1.FragnetSearchRouteBuilder;
 
 import java.io.IOException;
 import java.util.Date;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
@@ -20,11 +22,22 @@ public class GraphDB implements AutoCloseable {
 
     private static final Logger LOG = Logger.getLogger(FragnetSearchRouteBuilder.class.getName());
 
+    /** The URI scheme used when NEO4J_SCHEME is not set (an unencrypted Bolt connection). */
+    static final String DEFAULT_NEO4J_SCHEME = "bolt";
+    /**
+     * The URI schemes that the Neo4j Java driver accepts.
+     * The '+s' schemes use TLS and verify the server certificate.
+     * The '+ssc' schemes use TLS but trust any certificate (for example, a self-signed one).
+     */
+    static final Set<String> SUPPORTED_NEO4J_SCHEMES =
+            Set.of("bolt", "bolt+s", "bolt+ssc", "neo4j", "neo4j+s", "neo4j+ssc");
+
+    private static final String NEO4J_SCHEME = Utils.getConfiguration("NEO4J_SCHEME", DEFAULT_NEO4J_SCHEME);
     private static final String NEO4J_SERVER = Utils.getConfiguration("NEO4J_SERVER", "neo4j");
     private static final String NEO4J_PORT = Utils.getConfiguration("NEO4J_PORT", "7687");
     private static final String NEO4J_USER = Utils.getConfiguration("NEO4J_USER", "neo4j");
     private static final String NEO4J_PASSWORD = Utils.getConfiguration("NEO4J_PASSWORD", null);
-    private static final String NEO4J_URL = "bolt://" + NEO4J_SERVER + ":" + NEO4J_PORT;
+    private static final String NEO4J_URL = buildUrl(NEO4J_SCHEME, NEO4J_SERVER, NEO4J_PORT);
 
     private Future<Driver> future = null;
     /** Series of delays to try when getting a connection to the database.
@@ -36,6 +49,23 @@ public class GraphDB implements AutoCloseable {
 
     public GraphDB() {
         LOG.info("Using to Neo4j at " + NEO4J_URL + " as user " + NEO4J_USER);
+    }
+
+    /**
+     * Builds the Neo4j connection URL.
+     *
+     * @param scheme The URI scheme, one of {@link #SUPPORTED_NEO4J_SCHEMES}
+     * @param server The Neo4j host name
+     * @param port   The Neo4j Bolt port
+     * @return The URL, for example "bolt+s://graph.example.com:7687"
+     * @throws IllegalArgumentException if the scheme is not supported
+     */
+    static String buildUrl(String scheme, String server, String port) {
+        if (!SUPPORTED_NEO4J_SCHEMES.contains(scheme)) {
+            throw new IllegalArgumentException("Unsupported NEO4J_SCHEME '" + scheme
+                    + "'. Use one of " + new TreeSet<>(SUPPORTED_NEO4J_SCHEMES));
+        }
+        return scheme + "://" + server + ":" + port;
     }
 
     /** Utility method that allows to check if the database can be connected to
