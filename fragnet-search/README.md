@@ -81,7 +81,7 @@ This is available from the `fragnet-search/rest/v2/search/neighbourhood/{smiles}
 
 Parameters:
 
-| Name       | Type  | Required | Description |
+| Name       | Type  | Required | Description https://fragnet-search-staging.xchem-dev.diamond.ac.uk/fragnet-search-api/fragnet-search/rest/v2/search/neighbourhood/COc1ccccc1CN1CCCC1?hac=3&rac=1&hops=2&calcs=LOGP,SIM_RDKIT_TANIMOTO|
 |------------|-------|----------|-------------|
 | smiles     | URL   | Yes      | The smiles string for the molecule to look for. See below for requirements about standardisation and canonicalisation. |
 | hac        | Query | No       | The difference in heavy atom count compared to the query that is allowed it the result molecules. |
@@ -94,13 +94,13 @@ Parameters:
 
 Note: pathLimit was previously named limit.
 
-An example query run with [curl], where the Fragnet server address (and port) is
+An example query run with [curl], where the Fragnet server address (and port) ishttps://fragnet-search-staging.xchem-dev.diamond.ac.uk/fragnet-search-api/fragnet-search/rest/v2/search/neighbourhood/COc1ccccc1CN1CCCC1?hac=3&rac=1&hops=2&calcs=LOGP,SIM_RDKIT_TANIMOTO
 set in the `FRAGNET_SERVER` environment variable (e.g. `export FRAGNET_SERVER=http://localhost:8080`),
 might look like this:
 ```
 curl "${FRAGNET_SERVER}/fragnet-search/rest/v2/search/neighbourhood/COc1ccccc1CN1CCCC1?hac=3&rac=1&hops=2&calcs=LOGP,SIM_RDKIT_TANIMOTO"
 ``` 
-
+https://fragnet-search-staging.xchem-dev.diamond.ac.uk/fragnet-search-api/fragnet-search/rest/v2/search/neighbourhood/COc1ccccc1CN1CCCC1?hac=3&rac=1&hops=2&calcs=LOGP,SIM_RDKIT_TANIMOTO
 >   Remember that the Fragnet server may not be running on the default HTTP
     port. It can normally be found on port `8080`.
 
@@ -232,7 +232,7 @@ The members have these properties:
 
 * **id** - the ID of the node that can be found in the **nodes** section.
 * **smiles** - the SMILES of the node. NOTE: this is currently provided for convenience and might be removed as it can be obtained 
-from the node.
+from the node.ping
 * **edgeIds** - an array of arrays of **edge** ID that traverse from the query molecule to this node. There is one outer array for
 each path from the query. If there are multiple paths then there are multiple elements. The value of each path element is itself an
 array of **edge** IDs that defines the path. Positive values describe the ID of a parent-to-child **edge** and negative values describe 
@@ -719,9 +719,7 @@ To achieve this you will need to:
 For instance, assuming have [curl] and [jq] installed, to perform step 3 you will need to do something like this:
 
 ```
-token=$(curl -d "grant_type=password" -d "client_id=fragnet-search-ui" -d "username=<username>" -d "password=<password>"\
-  https://squonk.it/auth/realms/squonk/protocol/openid-connect/token 2> /dev/null \
-  | jq -r '.access_token')
+c
 ```
 Replace `<username>` and `<password>` with the appropriate values.
 You can use `echo $token` to make sure you have obtained a token.

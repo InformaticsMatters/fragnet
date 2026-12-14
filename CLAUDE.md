@@ -30,8 +30,11 @@ docker-compose up                     # test Neo4j (small data set) + both servi
   (`/rdkit/gmwrapper/org.RDKit.jar`).
 - **Keep the RDKit jar bundled in the WAR**, rather than making it `compileOnly`. The JNI library
   and its classes must load in the same webapp classloader.
-- **The RDKit Tomcat image is missing `libexpat1`.** The fragnet-search Dockerfile installs it as
-  root and then switches back to uid 501. Remove that step once docker-rdkit ships it.
+- **Native libraries come from the RDKit base image.** `libGraphMolWrap.so` needs every library it
+  links against to be in the image, including `libexpat1` (added in docker-rdkit#9). If a new
+  RDKit image tag gives `UnsatisfiedLinkError`, check with
+  `ldd /rdkit/gmwrapper/libGraphMolWrap.so | grep "not found"` and fix it in docker-rdkit,
+  not here.
 - **Jakarta, not javax.** Use `jakarta.servlet` and `jakarta.validation`. There is no CDI or Weld.
   `FragnetCamelListener` wires everything, and the route builders take `GraphDB` in their
   constructors.
